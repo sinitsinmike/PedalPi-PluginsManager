@@ -52,8 +52,11 @@ class Effect(metaclass=ABCMeta):
     def __init__(self):
         self.pedalboard = None
         self._active = True
-
+        self._preset = None
+        self._patches = ()
         self._params = ()
+        self._availablePatches = DictTuple([], lambda: None)
+        self._availablePresets = DictTuple([], lambda: None)
         self._inputs = DictTuple([], lambda: None)
         self._outputs = DictTuple([], lambda: None)
         self._midi_inputs = DictTuple([], lambda: None)
@@ -65,12 +68,18 @@ class Effect(metaclass=ABCMeta):
     def observer(self):
         return self._observer
 
+    @property
+    def availablePresets(self):
+        return self._availablePresets
+    
     @observer.setter
     def observer(self, observer):
         self._observer = observer
 
         for param in self.params:
             param.observer = self.observer
+        for patch in self.patches:
+            patch.observer = self.observer
 
     @property
     def params(self):
@@ -78,6 +87,13 @@ class Effect(metaclass=ABCMeta):
         :return list[Param]: Params of effect
         """
         return self._params
+
+    @property
+    def patches(self):
+        """
+        :return list[Param]: Params of effect
+        """
+        return self._patches
 
     @property
     def inputs(self):
@@ -125,6 +141,22 @@ class Effect(metaclass=ABCMeta):
 
         self._active = status
         self.observer.on_effect_status_toggled(self)
+
+    @availablePresets.setter
+    def availablePresets(self, options):
+        self._availablePresets = options
+
+    @property
+    def preset(self):
+        return self._preset
+    
+    @preset.setter
+    def preset(self, name):
+        if name in self._availablePresets:
+            
+            self._preset = self._availablePresets[name]
+            print(f"Setting preset => {self._preset}")
+            self.observer.on_preset_changed(self._preset)
 
     def toggle(self):
         """
